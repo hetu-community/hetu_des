@@ -1,28 +1,28 @@
-## Hetu otp_util
+## Hetu DES and DES3 
 
-A pure otp generator library written in Hetu Script (depends on hetu_std)
+A pure DES and DES3 encryption library written in Hetu Script (depends on hetu_std)
 
 Includes following modules:
 
-- HOTP
-- TOTP
+- DES
+- DES3
 
 ### Installation
 
 Just add the dependency using pub get:
 
 ```
-$ flutter pub add hetu_otp_util hetu_std hetu_script
+$ flutter pub add hetu_des hetu_std hetu_script
 ```
 
 ### Usage
 
-To load the bindings we provide a `HetuOtpUtilLoader` collection.
+To load the bindings we provide a `HetuDesLoader` collection.
 
 ```dart
 import 'package:hetu_script/hetu_script.dart';
 import 'package:hetu_std/hetu_std.dart';
-import 'package:hetu_otp_util/hetu_otp_util.dart';
+import 'package:hetu_des/hetu_des.dart';
 
 void main() async {
   final hetu = Hetu();
@@ -33,37 +33,40 @@ void main() async {
     hetu,
     "~/.pub-cache/hosted/pub.dev/hetu_std-0.1.0",
   );
-  await HetuOtpUtilLoader.loadBytecodePureDart(
+  await HetuDesLoader.loadBytecodePureDart(
     hetu,
-    "~/.pub-cache/hosted/pub.dev/hetu_otp_util-0.1.0",
+    "~/.pub-cache/hosted/pub.dev/hetu_des-0.1.0",
   );
 
   hetu.eval(r"""
     import 'module:std' as std
-    import 'module:otp_util' as otp
+    import 'module:des' as des
 
-    var { DateTime } = std
-    var { TOTP, OTPAlgorithm, Util } = otp
+    var { utf8, Base32 } = std
+    var { DES, DESMode, DESPaddingType, codeUnits } = des
 
-    final totp = TOTP(
-      secret: "ONXW2ZJAOJSWC3DMPEQGO33PMQQHGZLDOJSXI===",
-      algorithm: OTPAlgorithm.SHA1,
-      digits: 6,
-      interval: 30,
-    )
+    var key = '12345678'; // 8-byte
+    var message = 'Driving in from the edge of to';
+    var encrypted: List<int> = [];
+    var decrypted: List<int> = [];
+    var iv = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    final code = totp.generateOTP(
-      input: Util.timeFormat(
-        time: DateTime.now(),
-        interval: 30,
-      ),
-    )
+    print('key: ${key}');
+    print('message: ${message}');
 
-    print("OTP Code: ${code}")
-    
-    final verify = totp.verify(otp: code)
+    var desECBPKCS5 = DES(
+      key: codeUnits(key),
+      mode: DESMode.ECB,
+      paddingType: DESPaddingType.PKCS5,
+    );
+    encrypted = desECBPKCS5.encrypt(codeUnits(message));
+    decrypted = desECBPKCS5.decrypt(encrypted);
+    print('DES mode: ECB');
 
-    print("Verify: ${verify}")
+    print('encrypted : ${encrypted}');
+    print('decrypted : ${decrypted}');
+    print('encrypted (base32): ${Base32.encode(encrypted)}');
+    print('decrypted (utf8): ${utf8.decode(decrypted)}');
   """);
 }
 ```
@@ -76,48 +79,51 @@ First add the package assets in your `pubspec.yaml`
 flutter:
   assets:
     - packages/hetu_std/assets/bytecode/std.out
-    - packages/hetu_otp_util/assets/bytecode/otp_util.out
+    - packages/hetu_des/assets/bytecode/des.out
 ```
 
 Then you can just load it using the helper method that we provide:
 ```dart
 import 'package:hetu_script/hetu_script.dart';
 import 'package:hetu_std/hetu_std.dart';
-import 'package:hetu_otp_util/hetu_otp_util.dart';
+import 'package:hetu_des/hetu_des.dart';
 
 void main() async {
   final hetu = Hetu();
   hetu.init();
   HetuStdLoader.loadBindings(hetu);
   await HetuStdLoader.loadBytecodeFlutter(hetu);
-  await HetuOtpUtilLoader.loadBytecodeFlutter(hetu);
+  await HetuDesLoader.loadBytecodeFlutter(hetu);
 
   hetu.eval(r"""
     import 'module:std' as std
-    import 'module:otp_util' as otp
+    import 'module:des' as des
 
-    var { DateTime } = std
-    var { TOTP, OTPAlgorithm, Util } = otp
+    var { utf8, Base32 } = std
+    var { DES, DESMode, DESPaddingType, codeUnits } = des
 
-    final totp = TOTP(
-      secret: "ONXW2ZJAOJSWC3DMPEQGO33PMQQHGZLDOJSXI===",
-      algorithm: OTPAlgorithm.SHA1,
-      digits: 6,
-      interval: 30,
-    )
+    var key = '12345678'; // 8-byte
+    var message = 'Driving in from the edge of to';
+    var encrypted: List<int> = [];
+    var decrypted: List<int> = [];
+    var iv = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    final code = totp.generateOTP(
-      input: Util.timeFormat(
-        time: DateTime.now(),
-        interval: 30,
-      ),
-    )
+    print('key: ${key}');
+    print('message: ${message}');
 
-    print("OTP Code: ${code}")
-    
-    final verify = totp.verify(otp: code)
+    var desECBPKCS5 = DES(
+      key: codeUnits(key),
+      mode: DESMode.ECB,
+      paddingType: DESPaddingType.PKCS5,
+    );
+    encrypted = desECBPKCS5.encrypt(codeUnits(message));
+    decrypted = desECBPKCS5.decrypt(encrypted);
+    print('DES mode: ECB');
 
-    print("Verify: ${verify}")
+    print('encrypted : ${encrypted}');
+    print('decrypted : ${decrypted}');
+    print('encrypted (base32): ${Base32.encode(encrypted)}');
+    print('decrypted (utf8): ${utf8.decode(decrypted)}');
   """);
 }
 ```
